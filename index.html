@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Models vs. VLMs | ICML 2026 Workshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0a0a0f;--surface:#12121a;--surface2:#1a1a28;--border:#2a2a3d;
+--text:#e4e4ef;--text2:#9a9ab0;--accent:#6c63ff;--accent2:#a78bfa;
+--grad1:#6c63ff;--grad2:#06b6d4;--grad3:#ec4899;
+}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;overflow-x:hidden}
+a{color:var(--accent2);text-decoration:none;transition:color .2s}
+a:hover{color:#c4b5fd}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;backdrop-filter:blur(20px);background:rgba(10,10,15,.8);border-bottom:1px solid var(--border);transition:all .3s}
+.nav-inner{max-width:1200px;margin:0 auto;padding:.85rem 2rem;display:flex;align-items:center;justify-content:space-between}
+.nav-logo{font-weight:700;font-size:1rem;background:linear-gradient(135deg,var(--grad1),var(--grad2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-links{display:flex;gap:1.8rem;align-items:center}
+.nav-links a{color:var(--text2);font-size:.85rem;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px}
+.hamburger span{display:block;width:22px;height:2px;background:var(--text2);transition:all .3s}
+
+/* HERO */
+.hero{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:8rem 2rem 4rem;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-200px;left:50%;transform:translateX(-50%);width:800px;height:800px;background:radial-gradient(circle,rgba(108,99,255,.12) 0%,rgba(6,182,212,.06) 40%,transparent 70%);pointer-events:none}
+.hero-content{position:relative;max-width:900px}
+.hero-badge{display:inline-flex;align-items:center;gap:.5rem;padding:.45rem 1.2rem;border-radius:50px;border:1px solid var(--border);background:var(--surface);font-size:.8rem;color:var(--text2);margin-bottom:2rem;font-weight:500}
+.hero-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+h1.hero-title{font-size:clamp(2rem,5vw,3.6rem);font-weight:800;line-height:1.15;letter-spacing:-.03em;margin-bottom:1.5rem}
+h1.hero-title .grad{background:linear-gradient(135deg,var(--grad1),var(--grad2),var(--grad3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-sub{font-size:1.1rem;color:var(--text2);max-width:680px;margin:0 auto 2.5rem;line-height:1.8}
+.hero-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:1.5rem;margin-bottom:2.5rem}
+.hero-meta .tag{display:flex;align-items:center;gap:.45rem;padding:.5rem 1rem;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-size:.85rem;color:var(--text2)}
+.hero-meta .tag svg{width:16px;height:16px;stroke:var(--accent2)}
+.hero-btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+.btn{padding:.7rem 1.6rem;border-radius:10px;font-size:.9rem;font-weight:600;border:none;cursor:pointer;transition:all .25s}
+.btn-primary{background:linear-gradient(135deg,var(--grad1),var(--grad2));color:#fff}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(108,99,255,.3)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-outline:hover{border-color:var(--accent);background:rgba(108,99,255,.08)}
+
+/* SECTIONS */
+section{padding:5rem 2rem}
+.container{max-width:1100px;margin:0 auto}
+.section-label{display:inline-block;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--accent2);margin-bottom:.8rem}
+.section-title{font-size:clamp(1.6rem,3vw,2.2rem);font-weight:700;letter-spacing:-.02em;margin-bottom:1rem}
+.section-desc{color:var(--text2);max-width:700px;margin-bottom:3rem;font-size:.95rem}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:0 auto;max-width:600px}
+
+/* ABOUT */
+.about-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.5rem;margin-top:2rem}
+.about-card{padding:1.8rem;border-radius:16px;background:var(--surface);border:1px solid var(--border);transition:all .3s}
+.about-card:hover{border-color:var(--accent);transform:translateY(-3px)}
+.about-card .icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:1rem;background:linear-gradient(135deg,rgba(108,99,255,.15),rgba(6,182,212,.1))}
+.about-card .icon svg{width:20px;height:20px;stroke:var(--accent2)}
+.about-card h3{font-size:1rem;font-weight:600;margin-bottom:.5rem}
+.about-card p{font-size:.85rem;color:var(--text2);line-height:1.7}
+
+/* KEY QUESTIONS */
+.questions-list{display:flex;flex-direction:column;gap:1rem;margin-top:2rem}
+.q-item{padding:1.3rem 1.6rem;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:flex-start;gap:1rem;transition:all .3s}
+.q-item:hover{border-color:var(--accent)}
+.q-num{font-size:.75rem;font-weight:700;color:var(--accent);background:rgba(108,99,255,.12);padding:.3rem .65rem;border-radius:6px;white-space:nowrap}
+.q-item p{font-size:.92rem;color:var(--text2)}
+
+/* SPEAKERS */
+.speakers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.5rem}
+.speaker-card{padding:1.8rem;border-radius:16px;background:var(--surface);border:1px solid var(--border);transition:all .3s;position:relative;overflow:hidden}
+.speaker-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--grad1),var(--grad2));opacity:0;transition:opacity .3s}
+.speaker-card:hover{border-color:var(--accent);transform:translateY(-3px)}.speaker-card:hover::before{opacity:1}
+.speaker-avatar{width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,rgba(108,99,255,.2),rgba(6,182,212,.15));display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;color:var(--accent2);margin-bottom:1rem}
+.speaker-card h3{font-size:1rem;font-weight:600;margin-bottom:.25rem}
+.speaker-card .affil{font-size:.8rem;color:var(--accent2);margin-bottom:.75rem}
+.speaker-card .bio{font-size:.82rem;color:var(--text2);line-height:1.7}
+.speaker-card .link{display:inline-flex;align-items:center;gap:.3rem;font-size:.8rem;margin-top:.8rem;color:var(--accent2);font-weight:500}
+.speaker-card .link:hover{color:#c4b5fd}
+
+/* SCHEDULE */
+.schedule-block{margin-bottom:2.5rem}
+.schedule-block h3{font-size:1.1rem;font-weight:600;margin-bottom:1rem;display:flex;align-items:center;gap:.6rem}
+.schedule-block h3 .badge{font-size:.7rem;padding:.25rem .7rem;border-radius:50px;background:linear-gradient(135deg,var(--grad1),var(--grad2));color:#fff;font-weight:600}
+.sched-table{width:100%;border-collapse:collapse}
+.sched-table tr{border-bottom:1px solid var(--border);transition:background .2s}
+.sched-table tr:hover{background:rgba(108,99,255,.04)}
+.sched-table td{padding:.9rem 1rem;font-size:.88rem}
+.sched-table .time{color:var(--accent2);font-family:'JetBrains Mono',monospace;font-size:.82rem;white-space:nowrap;width:120px}
+.sched-table .event{color:var(--text)}
+
+/* ORGANIZERS */
+.org-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.2rem}
+.org-card{padding:1.4rem;border-radius:14px;background:var(--surface);border:1px solid var(--border);display:flex;gap:1rem;align-items:flex-start;transition:all .3s}
+.org-card:hover{border-color:var(--accent)}
+.org-avatar{width:44px;height:44px;min-width:44px;border-radius:12px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem;color:var(--accent2)}
+.org-info h4{font-size:.92rem;font-weight:600;margin-bottom:.15rem}
+.org-info .inst{font-size:.78rem;color:var(--accent2);margin-bottom:.4rem}
+.org-info .desc{font-size:.8rem;color:var(--text2);line-height:1.65}
+.org-info .links{display:flex;gap:.8rem;margin-top:.5rem;flex-wrap:wrap}
+.org-info .links a{font-size:.75rem;color:var(--text2);border:1px solid var(--border);padding:.2rem .6rem;border-radius:6px;transition:all .2s}
+.org-info .links a:hover{border-color:var(--accent);color:var(--accent2)}
+
+/* RELATED */
+.related-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem}
+.related-card{padding:1.4rem;border-radius:14px;background:var(--surface);border:1px solid var(--border);transition:all .3s}
+.related-card:hover{border-color:var(--accent)}
+.related-card h4{font-size:.9rem;font-weight:600;margin-bottom:.3rem}
+.related-card .venue{font-size:.78rem;color:var(--accent2);margin-bottom:.5rem}
+.related-card a{font-size:.8rem}
+
+/* CALL FOR PAPERS */
+.cfp-box{padding:2.5rem;border-radius:20px;background:linear-gradient(135deg,rgba(108,99,255,.08),rgba(6,182,212,.05));border:1px solid var(--border);text-align:center}
+.cfp-box h3{font-size:1.3rem;font-weight:700;margin-bottom:.8rem}
+.cfp-box p{color:var(--text2);font-size:.92rem;max-width:600px;margin:0 auto 1.5rem}
+
+/* FOOTER */
+footer{padding:3rem 2rem;border-top:1px solid var(--border);text-align:center}
+footer p{font-size:.82rem;color:var(--text2)}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .nav-links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:var(--surface);border-bottom:1px solid var(--border);padding:1rem 2rem;gap:1rem}
+  .nav-links.active{display:flex}
+  .hamburger{display:flex}
+  .hero{padding:7rem 1.5rem 3rem}
+  section{padding:3.5rem 1.5rem}
+  .org-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <div class="nav-logo">WM × VLM @ ICML 2026</div>
+    <div class="nav-links" id="navLinks">
+      <a href="#about">About</a>
+      <a href="#speakers">Speakers</a>
+      <a href="#schedule">Schedule</a>
+      <a href="#organizers">Organizers</a>
+      <a href="#cfp">Call for Papers</a>
+    </div>
+    <div class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('active')">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="home">
+  <div class="hero-content">
+    <div class="hero-badge"><span class="dot"></span> ICML 2026 Workshop</div>
+    <h1 class="hero-title">World Models vs. Vision-Language Models<br><span class="grad">Which Capabilities Do They Enable in Embodied AI?</span></h1>
+    <p class="hero-sub">A systematic examination of the complementary strengths, limitations, and integration of world models and vision-language models for reasoning, spatial understanding, and policy learning in embodied systems.</p>
+    <div class="hero-meta">
+      <div class="tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        ICML 2026
+      </div>
+      <div class="tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        COEX, Seoul, South Korea
+      </div>
+      <div class="tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+        Live Streaming + Recording
+      </div>
+    </div>
+    <div class="hero-btns">
+      <a href="#cfp" class="btn btn-primary">Submit a Paper</a>
+      <a href="#schedule" class="btn btn-outline">View Schedule</a>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <span class="section-label">About the Workshop</span>
+    <h2 class="section-title">Bridging Predictive Simulation & Semantic Reasoning</h2>
+    <p class="section-desc">World Models learn to simulate real-world dynamics by modeling the external environment, providing embodied agents with predictive internal representations for planning and proactive decision-making. Vision-Language Models integrate perception and language, enabling semantic grounding, structured reasoning, and intuitive task specification. While both model families have independently advanced Embodied AI, systematic comparative analysis across embodied tasks remains limited.</p>
+
+    <div class="about-grid">
+      <div class="about-card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+        <h3>Visual & Spatial Reasoning</h3>
+        <p>How do world models and VLMs differ in understanding 3D geometry, object relationships, and spatial transformations?</p>
+      </div>
+      <div class="about-card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg></div>
+        <h3>Embodied Planning</h3>
+        <p>When is predictive simulation needed, when does semantic grounding suffice, and how can both paradigms be combined for robust planning?</p>
+      </div>
+      <div class="about-card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <h3>Policy Learning</h3>
+        <p>How can predictive simulation and semantic abstraction integrate to support scalable, generalizable policy learning in embodied systems?</p>
+      </div>
+      <div class="about-card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></div>
+        <h3>Continual Learning</h3>
+        <p>How can embodied agents continuously adapt their world knowledge and semantic understanding from ongoing experience?</p>
+      </div>
+    </div>
+
+    <div style="margin-top:3rem">
+      <span class="section-label">Key Questions</span>
+      <div class="questions-list">
+        <div class="q-item"><span class="q-num">Q1</span><p>How can world models be enhanced with reasoning and language grounding?</p></div>
+        <div class="q-item"><span class="q-num">Q2</span><p>How can VLMs gain predictive and dynamic modeling capabilities?</p></div>
+        <div class="q-item"><span class="q-num">Q3</span><p>How can joint spatial-semantic representations be constructed?</p></div>
+        <div class="q-item"><span class="q-num">Q4</span><p>How can predictive simulation and semantic abstraction be integrated to support scalable, generalizable policy learning in embodied systems?</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SPEAKERS -->
+<section id="speakers">
+  <div class="container">
+    <span class="section-label">Invited Speakers</span>
+    <h2 class="section-title">Expert Perspectives Across the Embodied AI Stack</h2>
+    <p class="section-desc">Our speakers represent the full spectrum of embodied intelligence research — from large-scale generative world models and multimodal foundation models, to structured reasoning, 3D perception, and real-world robotic deployment.</p>
+
+    <div class="speakers-grid">
+
+      <div class="speaker-card">
+        <div class="speaker-avatar">HS</div>
+        <h3>Hao Su</h3>
+        <div class="affil">UC San Diego · Hillbot</div>
+        <p class="bio">Associate Professor and CTO of Hillbot. Developed widely-used datasets and software including ImageNet, ShapeNet, PointNet, PartNet, SAPIEN, and ManiSkill. Program Chair of CVPR 2025. NSF CAREER Award recipient.</p>
+        <a class="link" href="https://cseweb.ucsd.edu/~haosu/" target="_blank">Homepage →</a>
+      </div>
+
+      <div class="speaker-card">
+        <div class="speaker-avatar">SY</div>
+        <h3>Sherry Yang</h3>
+        <div class="affil">Google DeepMind · NYU</div>
+        <p class="bio">Research Scientist at Google DeepMind and Assistant Professor at NYU. Focuses on generative models and world models for understanding and synthesizing complex environments.</p>
+        <a class="link" href="https://sherryy.github.io/" target="_blank">Homepage →</a>
+      </div>
+
+      <div class="speaker-card">
+        <div class="speaker-avatar">RK</div>
+        <h3>Ranjay Krishna</h3>
+        <div class="affil">University of Washington</div>
+        <p class="bio">Assistant Professor leading research at the intersection of computer vision, human-centered AI, and multimodal learning. Known for leading Visual Genome and advancing methods connecting perception with reasoning.</p>
+        <a class="link" href="https://www.ranjaykrishna.com/index.html" target="_blank">Homepage →</a>
+      </div>
+
+      <div class="speaker-card">
+        <div class="speaker-avatar">YD</div>
+        <h3>Yilun Du</h3>
+        <div class="affil">Google DeepMind · Harvard University</div>
+        <p class="bio">Researcher at Google DeepMind and Assistant Professor at Harvard. PhD from MIT, working on generative modeling, energy-based models, world models, and embodied intelligence.</p>
+        <a class="link" href="https://yilundu.github.io/" target="_blank">Homepage →</a>
+      </div>
+
+      <div class="speaker-card">
+        <div class="speaker-avatar">PJ</div>
+        <h3>Priyank Jaini</h3>
+        <div class="affil">Google · Veo3 Team</div>
+        <p class="bio">Research Scientist at Google and core member of the Veo3 team, focusing on large-scale generative video models. Research spans probabilistic modeling, generative AI, and scalable training methods.</p>
+        <a class="link" href="https://priyankjaini.github.io/" target="_blank">Homepage →</a>
+      </div>
+
+      <div class="speaker-card">
+        <div class="speaker-avatar">AB</div>
+        <h3>Amir Bar</h3>
+        <div class="affil">Meta (FAIR)</div>
+        <p class="bio">Research Scientist at Meta FAIR. Primary author of Navigation World Models (CVPR 2025 Best Paper Honorable Mention) and DexWM. Research spans visual prompting, embodied AI, and video generation for robotics.</p>
+        <a class="link" href="https://www.amirbar.net/" target="_blank">Homepage →</a>
+      </div>
+
+      <div class="speaker-card">
+        <div class="speaker-avatar">SR</div>
+        <h3>Scott Reed</h3>
+        <div class="affil">NVIDIA Research · GEAR Team</div>
+        <p class="bio">Principal Research Scientist at NVIDIA on the Generalist Embodied Agent Research (GEAR) team. Works on building generalist agents for perception, prediction, and action in complex environments. PhD from University of Michigan.</p>
+        <a class="link" href="https://reedscot.github.io/" target="_blank">Homepage →</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SCHEDULE -->
+<section id="schedule">
+  <div class="container">
+    <span class="section-label">Program</span>
+    <h2 class="section-title">Workshop Schedule</h2>
+    <p class="section-desc">A full day of invited talks, contributed presentations, poster sessions, an industry demo, and a panel discussion.</p>
+
+    <div class="schedule-block">
+      <h3><span class="badge">AM</span> Morning Session</h3>
+      <table class="sched-table">
+        <tr><td class="time">08:15 – 08:45</td><td class="event">Poster Session I</td></tr>
+        <tr><td class="time">08:45 – 09:00</td><td class="event">Opening Remarks</td></tr>
+        <tr><td class="time">09:00 – 09:30</td><td class="event">Invited Talk 1 + Q&A</td></tr>
+        <tr><td class="time">09:30 – 10:00</td><td class="event">Invited Talk 2 + Q&A</td></tr>
+        <tr><td class="time">10:00 – 10:30</td><td class="event">Poster Session II</td></tr>
+        <tr><td class="time">10:30 – 11:00</td><td class="event">Industry Demo + Q&A</td></tr>
+        <tr><td class="time">11:00 – 11:30</td><td class="event">Invited Talk 3 + Q&A</td></tr>
+        <tr><td class="time">11:30 – 12:00</td><td class="event">Invited Talk 4 + Q&A</td></tr>
+      </table>
+    </div>
+
+    <div class="schedule-block">
+      <h3><span class="badge">PM</span> Afternoon Session</h3>
+      <table class="sched-table">
+        <tr><td class="time">13:00 – 13:30</td><td class="event">Invited Talk 5 + Q&A</td></tr>
+        <tr><td class="time">13:30 – 14:00</td><td class="event">Invited Talk 6 + Q&A</td></tr>
+        <tr><td class="time">14:00 – 15:00</td><td class="event">Panel Discussion</td></tr>
+        <tr><td class="time">15:00 – 16:00</td><td class="event">Poster Session III</td></tr>
+        <tr><td class="time">16:00 – 16:30</td><td class="event">Invited Talk 7 + Q&A</td></tr>
+        <tr><td class="time">16:30 – 17:30</td><td class="event">Contributed Talks (×6)</td></tr>
+        <tr><td class="time">17:30 – 17:45</td><td class="event">Awards Ceremony</td></tr>
+        <tr><td class="time">17:45 – 18:00</td><td class="event">Closing Remarks</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ORGANIZERS -->
+<section id="organizers">
+  <div class="container">
+    <span class="section-label">Organizing Committee</span>
+    <h2 class="section-title">Organizers</h2>
+    <p class="section-desc">Our team brings complementary expertise in structured world representations, neuro-symbolic reasoning, embodied world modeling, human-centered AI, and scalable robotic perception.</p>
+
+    <div class="org-grid">
+
+      <div class="org-card">
+        <div class="org-avatar">LW</div>
+        <div class="org-info">
+          <h4>Lawson L.S. Wong</h4>
+          <div class="inst">Northeastern University</div>
+          <p class="desc">Associate Professor. Research on learning structured knowledge representations for autonomous robots, with emphasis on intermediate state abstractions for planning and generalization.</p>
+          <div class="links">
+            <a href="https://ccs.neu.edu/home/lsw/" target="_blank">Web</a>
+            <a href="https://scholar.google.com/citations?user=MbDzOP0AAAAJ&hl" target="_blank">Scholar</a>
+            <a href="mailto:lsw@ccs.neu.edu">Email</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="org-card">
+        <div class="org-avatar">TS</div>
+        <div class="org-info">
+          <h4>Tianmin Shu</h4>
+          <div class="inst">Johns Hopkins University</div>
+          <p class="desc">Assistant Professor and director of the Social Cognitive AI (SCAI) Lab. Focuses on human-centered AI and machine social intelligence integrating ML, vision, robotics, and social cognition.</p>
+          <div class="links">
+            <a href="https://www.tshu.io/" target="_blank">Web</a>
+            <a href="https://scholar.google.com/citations?user=YT_ffdwAAAAJ&hl" target="_blank">Scholar</a>
+            <a href="mailto:tianmin.shu@jhu.edu">Email</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="org-card">
+        <div class="org-avatar">SZ</div>
+        <div class="org-info">
+          <h4>Shanghang Zhang</h4>
+          <div class="inst">Peking University · BAAI</div>
+          <p class="desc">Tenure-track Assistant Professor. Pioneer in embodied world model research. Her work "WoW: Towards a World Omniscient World Model Through Embodied Interaction" is a key contribution.</p>
+          <div class="links">
+            <a href="https://www.shanghangzhang.com/" target="_blank">Web</a>
+            <a href="https://scholar.google.com/citations?user=voqw10cAAAAJ&hl" target="_blank">Scholar</a>
+            <a href="mailto:shanghang@pku.edu.cn">Email</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="org-card">
+        <div class="org-avatar">JM</div>
+        <div class="org-info">
+          <h4>Jiayuan Mao</h4>
+          <div class="inst">University of Pennsylvania · Amazon</div>
+          <p class="desc">Incoming Assistant Professor and Research Scientist at Amazon Frontier AI & Robotics. Develops neuro-symbolic and programmatic representations for data-efficient generalization.</p>
+          <div class="links">
+            <a href="https://jiayuanm.com/" target="_blank">Web</a>
+            <a href="https://scholar.google.com/citations?user=-xaOIZIAAAAJ&hl" target="_blank">Scholar</a>
+            <a href="mailto:jiayuanm@seas.upenn.edu">Email</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="org-card">
+        <div class="org-avatar">JT</div>
+        <div class="org-info">
+          <h4>Jonathan Tremblay</h4>
+          <div class="inst">NVIDIA</div>
+          <p class="desc">Research Scientist leading works in robot perception, synthetic data, and sim-to-real transfer. Develops scalable perception infrastructures for large multimodal models.</p>
+          <div class="links">
+            <a href="https://jtremblay.org/" target="_blank">Web</a>
+            <a href="https://scholar.google.com/citations?user=zeS5UJEAAAAJ&hl" target="_blank">Scholar</a>
+            <a href="mailto:jtremblay@nvidia.com">Email</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="org-card">
+        <div class="org-avatar">VB</div>
+        <div class="org-info">
+          <h4>Valts Blukis</h4>
+          <div class="inst">NVIDIA</div>
+          <p class="desc">Research Scientist advancing robot perception, 3D vision, and language-grounded interaction for autonomous systems.</p>
+          <div class="links">
+            <a href="https://research.nvidia.com/person/valts-blukis" target="_blank">Web</a>
+            <a href="https://scholar.google.com/citations?user=i9-GzNYAAAAJ&hl" target="_blank">Scholar</a>
+            <a href="mailto:vblukis@nvidia.com">Email</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="org-card">
+        <div class="org-avatar">DS</div>
+        <div class="org-info">
+          <h4>Dimitris Samaras</h4>
+          <div class="inst">Stony Brook University</div>
+          <p class="desc">SUNY Empire Innovation Professor. Directs the Computer Vision Lab. Research on learning spatially grounded representations and world models from visual data.</p>
+          <div class="links">
+            <a href="https://www3.cs.stonybrook.edu/~samaras/" target="_blank">Web</a>
+            <a href="https://scholar.google.com/citations?user=BxbKTYkAAAAJ&hl=en" target="_blank">Scholar</a>
+            <a href="mailto:samaras@cs.stonybrook.edu">Email</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="org-card">
+        <div class="org-avatar">JX</div>
+        <div class="org-info">
+          <h4>Jianwen Xie</h4>
+          <div class="inst">Lambda</div>
+          <p class="desc">Research scientist in generative models, language models, AI for science, and embodied AI. PhD in Statistics from UCLA under Ying Nian Wu and Song-Chun Zhu.</p>
+          <div class="links">
+            <a href="http://www.stat.ucla.edu/~jxie/" target="_blank">Web</a>
+            <a href="https://scholar.google.com/citations?user=O3p4CIQAAAAJ&hl" target="_blank">Scholar</a>
+            <a href="mailto:jianwen@ucla.edu">Email</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CALL FOR PAPERS -->
+<section id="cfp">
+  <div class="container">
+    <span class="section-label">Submissions</span>
+    <h2 class="section-title">Call for Papers</h2>
+    <p class="section-desc">We welcome submissions on topics including but not limited to:</p>
+
+    <div class="about-grid" style="margin-bottom:2.5rem">
+      <div class="about-card">
+        <h3>World Models</h3>
+        <p>Video prediction, dynamics modeling, latent world models, model-based RL, physical simulation, and predictive representations for embodied agents.</p>
+      </div>
+      <div class="about-card">
+        <h3>Vision-Language Models</h3>
+        <p>Multimodal grounding, spatial reasoning via VLMs, language-conditioned policies, structured scene understanding, and semantic abstraction.</p>
+      </div>
+      <div class="about-card">
+        <h3>Integration & Comparison</h3>
+        <p>Joint spatial-semantic representations, hybrid architectures combining predictive simulation and semantic reasoning, benchmarking and evaluation.</p>
+      </div>
+      <div class="about-card">
+        <h3>Applications</h3>
+        <p>Robotic manipulation, navigation, sim-to-real transfer, continual learning, safe deployment, and generalization under distribution shift.</p>
+      </div>
+    </div>
+
+    <div class="cfp-box">
+      <h3>Submit Your Work</h3>
+      <p>Selected papers will be featured as oral presentations and posters. Submission details and deadlines will be announced soon.</p>
+      <a href="#" class="btn btn-primary">Submission Portal (Coming Soon)</a>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- RELATED WORKSHOPS -->
+<section id="related">
+  <div class="container">
+    <span class="section-label">Context</span>
+    <h2 class="section-title">Related Workshops</h2>
+    <p class="section-desc">Previous workshops have focused on either world models or multimodal foundation models in isolation. Our workshop uniquely positions them side by side for systematic comparison.</p>
+    <div class="related-grid">
+      <div class="related-card">
+        <h4>Building Physically Plausible World Models</h4>
+        <div class="venue">ICML 2025</div>
+        <a href="https://physical-world-modeling.github.io/" target="_blank">Website →</a>
+      </div>
+      <div class="related-card">
+        <h4>Multi-modal Foundation Model meets Embodied AI</h4>
+        <div class="venue">ICML 2024</div>
+        <a href="https://icml-mfm-eai.github.io/" target="_blank">Website →</a>
+      </div>
+      <div class="related-card">
+        <h4>Embodied World Models for Decision Making</h4>
+        <div class="venue">NeurIPS 2025</div>
+        <a href="https://embodied-world-models.github.io/" target="_blank">Website →</a>
+      </div>
+      <div class="related-card">
+        <h4>Workshop on Video-Language Models</h4>
+        <div class="venue">NeurIPS 2024</div>
+        <a href="https://neurips.cc/virtual/2024/workshop/84735" target="_blank">Website →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- BROADER IMPACT & DIVERSITY -->
+<section id="impact">
+  <div class="container">
+    <span class="section-label">Broader Impact & Diversity</span>
+    <h2 class="section-title">Our Commitment</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;margin-top:1.5rem">
+      <div class="about-card">
+        <h3>Broader Impact</h3>
+        <p>This workshop promotes principled integration of predictive simulation and semantic reasoning for robust decision-making under uncertainty. Discussions will advance evaluation standards, interpretability, and deployment practices, while highlighting risks such as hallucination, unsafe policy execution, and brittleness under distribution shift.</p>
+      </div>
+      <div class="about-card">
+        <h3>Diversity Statement</h3>
+        <p>Our invited speakers and organizers collectively reflect diversity across gender, geographic regions, career stages, and academic and industrial research environments. We foster cross-community dialogue to support responsible and physically grounded development of embodied AI systems.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>World Models vs. Vision-Language Models Workshop @ ICML 2026 · COEX Convention & Exhibition Center, Seoul, South Korea</p>
+  <p style="margin-top:.5rem;font-size:.75rem;color:#555">For inquiries, contact <a href="mailto:lsw@ccs.neu.edu">lsw@ccs.neu.edu</a> or <a href="mailto:tianmin.shu@jhu.edu">tianmin.shu@jhu.edu</a></p>
+</footer>
+
+</body>
+</html>
